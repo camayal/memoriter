@@ -1,5 +1,6 @@
 "use strict";
-/* audio.js: all sound effects, synthesised with Web Audio (no sound files).
+/* audio.js: sound effects, synthesised with Web Audio (no sound files), plus the recorded English
+   letter sounds (assets/sounds/) used by phonics.
    Sounds stay soft on purpose: the audience is toddlers. */
 
 let AC = null, master = null, noiseBuf = null;
@@ -64,3 +65,18 @@ const sfx = {
     }
   },
 };
+
+/* Recorded letter sounds (phonics) for English: assets/sounds/<letter>.mp3. Browsers' voices can't
+   say a bare sound like /b/ well, so these short clips are used instead. onFail runs if a clip is
+   missing or can't play (e.g. offline before it was saved), so the caller can fall back to the voice. */
+let phonemeAudio = null;
+const PHONEME_DIR = "assets/sounds/";
+function playPhoneme(ch, onFail) {
+  stopPhoneme();
+  const a = phonemeAudio = new Audio(PHONEME_DIR + ch.toLowerCase() + ".mp3");
+  a.onerror = () => { if (phonemeAudio === a) onFail?.(); };
+  a.play().catch(() => { if (phonemeAudio === a) onFail?.(); });
+}
+function stopPhoneme() {
+  if (phonemeAudio) { phonemeAudio.onerror = null; phonemeAudio.pause(); phonemeAudio = null; }
+}

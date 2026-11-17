@@ -138,8 +138,9 @@ function onTap(i) {
   c.knew = openCards.length === 0 && seen.has(partner) && matched < total - 1;
   seen.add(i);
   // The second card of a pair found right away isn't spoken again: the word was just said.
+  // Recorded letter sounds (phonics) are the exception: every flip plays the sound.
   const sameAsOpen = openCards.length === 1 && openCards[0].id === c.id;
-  if (!sameAsOpen) say(c.say);
+  if (!sameAsOpen || playsPhoneme(c)) sayCard(c);
   openCards.push(c);
   if (openCards.length < 2) return;
   const [a, b] = openCards; openCards = [];

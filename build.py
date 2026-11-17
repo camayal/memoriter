@@ -1,5 +1,6 @@
 """Build the ready-to-publish folder dist/: the whole game in one self-contained dist/index.html,
-plus the installable-app files from app/ (manifest, icons, sw.js), the OpenMoji pictures and the font.
+plus the installable-app files from app/ (manifest, icons, sw.js), the OpenMoji pictures, the letter-sound
+clips (assets/sounds/) and the font.
 GitHub Pages serves dist/ at /memoriter/dist/; camayal.info/wa/pairs shows it in an iframe.
 
 Usage:  python build.py
@@ -54,6 +55,7 @@ def main() -> int:
         return '"data:%s;base64,%s"' % (mime, base64.b64encode(path.read_bytes()).decode())
     html = re.sub(r'"(assets/[^"/]+\.[a-z0-9]+)"', embed, html)                    # single files only
     html = html.replace('"assets/openmoji/"', '"openmoji/"')               # OpenMoji folder next to the page
+    html = html.replace('"assets/sounds/"', '"sounds/"')                   # letter-sound clips next to the page
     html = html.replace("../assets/fonts/", "fonts/").replace('"assets/fonts/', '"fonts/')  # font folder next to the page
 
     # 4. Drop the development-only comment.
@@ -81,9 +83,15 @@ def main() -> int:
     fonts_out = OUT.parent / "fonts"
     shutil.copytree(ROOT / "assets" / "fonts", fonts_out, dirs_exist_ok=True)
     font_files = sorted(p.name for p in fonts_out.glob("*.woff2"))
+    snd_src, snd_out = ROOT / "assets" / "sounds", OUT.parent / "sounds"
+    shutil.copytree(snd_src, snd_out, dirs_exist_ok=True)
+    for stale in set(p.name for p in snd_out.iterdir()) - set(p.name for p in snd_src.iterdir()):
+        (snd_out / stale).unlink()
+    sound_files = sorted(p.name for p in snd_out.glob("*.mp3"))
     sw = (ROOT / "app" / "sw.js").read_text(encoding="utf-8").replace("__BUILD__", build_id)
     sw = sw.replace("const FONT_FILES = [];", "const FONT_FILES = " + repr(["./fonts/" + f for f in font_files]).replace("'", '"') + ";")
     sw = sw.replace("const OPENMOJI_FILES = [];", "const OPENMOJI_FILES = " + repr(["./openmoji/" + f for f in om_files]).replace("'", '"') + ";")
+    sw = sw.replace("const SOUND_FILES = [];", "const SOUND_FILES = " + repr(["./sounds/" + f for f in sound_files]).replace("'", '"') + ";")
     (OUT.parent / "sw.js").write_text(sw, encoding="utf-8")
     print(f"build: wrote {OUT.relative_to(ROOT)} ({len(html) // 1024} KB, {len(files)} scripts) + app files (build {build_id})")
     return 0

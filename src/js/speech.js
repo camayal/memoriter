@@ -72,7 +72,8 @@ function updateLangNotice() {
 /* Speak right away: cut off anything still talking (a queue makes the voice lag behind the cards).
    If a voice doesn't start within 1.2 s, retry once (with an installed voice if it was an online one). */
 let current = null;                                       // kept referenced: Chrome can drop utterances that get garbage-collected
-/* opts: { pitch, rate } multipliers for this one utterance (e.g. a cheerful "Good job!"). */
+/* opts: { pitch, rate } multipliers for this one utterance (e.g. a cheerful "Good job!"),
+   onend: called when it has been spoken. */
 function say(text, retry = true, opts = {}) {
   if (!synth || !text) return;
   const u = new SpeechSynthesisUtterance(text);
@@ -83,6 +84,7 @@ function say(text, retry = true, opts = {}) {
   u.pitch = Math.min(2, (CFG.pitch ?? PRESET.pitch) * (opts.pitch || 1));
   let started = false;
   u.onstart = () => { started = true; };
+  if (opts.onend) u.onend = opts.onend;
   current = u;
   // Chrome/Edge can silently drop an utterance spoken in the same instant as cancel(),
   // so only cancel when something is actually talking, and give it a moment.
@@ -101,4 +103,22 @@ function initSpeech() {
   if (!synth) return;
   chooseVoice();
   synth.addEventListener?.("voiceschanged", chooseVoice);
+}
+
+/* What a tapped card says. English letter cards with phonics=1 / both play the recorded sound
+   (assets/sounds/) instead of the voice's spelled-out guess; everything else is spoken as before. */
+let cardToken = 0;
+const playsPhoneme = c => !!c.letter && LANG === "en" && CFG.tts && ["1", "sound", "both"].includes(CFG.phonics);
+function sayCard(c) {
+  const token = ++cardToken;
+  stopPhoneme();
+  const sound = CFG.phonics === "1" || CFG.phonics === "sound";
+  if (!playsPhoneme(c)) return say(c.say);
+  const ch = c.letter, fallback = () => { if (token === cardToken) say(letterSpeech(ch)); };
+  if (sound) { if (synth && (synth.speaking || synth.pending)) synth.cancel(); return playPhoneme(ch, fallback); }
+  // both: the name first, then the sound once the voice has finished (or after a moment if it never starts).
+  let done = false;
+  const next = () => { if (done || token !== cardToken) return; done = true; playPhoneme(ch, () => {}); };
+  say(W.letter(ch), true, { onend: next });
+  setTimeout(next, 1800);
 }

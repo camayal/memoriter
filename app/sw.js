@@ -6,6 +6,7 @@
 const CACHE = "memoriter-__BUILD__";
 const FONT_FILES = [];       // filled by build.py: the font (assets/fonts/)
 const OPENMOJI_FILES = [];   // filled by build.py: every OpenMoji drawing, so pictures work offline
+const SOUND_FILES = [];      // filled by build.py: the English letter-sound clips (assets/sounds/)
 const SHELL = ["./", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", ...FONT_FILES];
 
 self.addEventListener("install", e => {
@@ -17,9 +18,9 @@ self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
     .then(keys => Promise.all(keys.filter(k => k.startsWith("memoriter-") && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
-  // Not waited on, so requests are never held up: the pictures are saved quietly in the background
+  // Not waited on, so requests are never held up: the sounds and pictures are saved quietly in the background
   // (any picture shown before then is saved when it is used).
-  caches.open(CACHE).then(c => c.addAll(OPENMOJI_FILES)).catch(() => {});
+  caches.open(CACHE).then(c => c.addAll([...SOUND_FILES, ...OPENMOJI_FILES])).catch(() => {});
 });
 
 // Saved copy first (if any), with a background refresh that updates it for next time.
