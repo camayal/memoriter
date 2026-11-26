@@ -15,7 +15,7 @@ count    dots | fingers = match each number to that many dots (3 ↔ ●●●) 
          (default 0: both cards show the number)
 letters  abc (whole alphabet) | a-d (range) | aeiou (exact list) | vowels
 case     upper | lower | pair (capital ↔ small letter, A ↔ a)    (default: upper)
-phonics  letters say their name (0, default) | their sound, e.g. "buh" (1) | both, "bee … buh" (both)
+phonics  English letters say their name (0, default) | their recorded sound (1) | both (both). Spanish: always the name
 shapes   comma list: circle,oval,square,rectangle,triangle,diamond,
          pentagon,hexagon,heptagon,octagon,star,heart,semicircle (default: random pick)
 emoji    openmoji (default: OpenMoji drawings, same on every device; CC BY-SA 4.0, openmoji.org) | native (the device's own emoji)
@@ -54,8 +54,8 @@ fullscreen 0 = don't go full screen when a game tile is tapped (default: full sc
 seed     number = same shuffle every time
 start    0 = skip the Start screen (first card may be silent: browsers need a tap to unlock sound)
 win      phrase spoken at the end (default "Good job!" / "¡Muy bien!")
-rest     games before the sleepy-moon rest screen (default 6; 0 = never). A grown-up holds the small star at the top right ~4 s to unlock.
-dark     seconds on the rest screen before it fades to black (default 60; 0 = never). The star still unlocks it.
+rest     games before the sleepy-moon rest screen (default 6; 0 = never). A grown-up taps the corners top-left, top-right, bottom-right, bottom-left within 5 s to unlock.
+dark     seconds on the rest screen before it fades to black (default 60; 0 = never). The corner taps still unlock it.
 grow     slower fireworks after each finished game (same rockets, further apart; game 5 ~15 s): games it keeps slowing (default 10); 0 = always short
 (grown-ups: hold a game tile ~1 s to lock that game; only it is offered at the end, and the lock survives a reload)
 again    ms after the end before the game tiles show (default: once the last firework has completely faded)
@@ -256,8 +256,8 @@ function fitTiles() {
    the game always begins with a tap on a tile. */
 /* ---------- Rest screen ----------
    After CFG.rest finished games (default 6) a sleepy moon replaces the game tiles: "Time for a
-   break". Nothing to tap for the child; a grown-up holds one small star near the top-right corner
-   ~4 s to unlock (fresh count). It looks like the other stars and brightens slowly while held.
+   break". Nothing to tap for the child; a grown-up taps the four corners in order (top-left,
+   top-right, bottom-right, bottom-left) within 5 s to unlock (fresh count).
    It also comes back after a reload, so reloading doesn't skip the rest. rest=0 turns it off. */
 const restEl = document.getElementById("rest");
 function showRest() {
@@ -271,35 +271,44 @@ function showRest() {
 /* After CFG.dark seconds (dark=, default 60) the rest screen fades to black and its gentle motion
    stops: nothing left to look at, and black pixels are off on OLED screens. A web page can't switch
    the screen off, but it never keeps it awake either, so the device's own screen timeout does that.
-   The hidden star still works under the black (same spot, top right, hold ~4 s). */
+   The corner taps still work under the black. */
 let darkTimer = null;
 function goDarkLater() {
   clearTimeout(darkTimer); restEl.classList.remove("dark");
   if (CFG.dark > 0) darkTimer = setTimeout(() => restEl.classList.add("dark"), CFG.dark * 1000);
 }
 function hideEndTilesOnly() { endEl.classList.remove("show"); }
+/* Unlock: tap the four corners in order, top-left, top-right, bottom-right, bottom-left, within 5 s.
+   A wrong tap starts over. Nothing on screen shows it and nothing answers a tap until it is done,
+   so a child poking around finds nothing (a long hold anywhere does nothing either). */
+const UNLOCK_ORDER = ["tl", "tr", "br", "bl"], UNLOCK_MS = 5000;
+function cornerOf(x, y) {
+  const w = innerWidth, h = innerHeight, zone = Math.max(70, Math.min(w, h) * .2);
+  return (y < zone ? "t" : y > h - zone ? "b" : "") + (x < zone ? "l" : x > w - zone ? "r" : "");
+}
+function unlockRest() {
+  resetGames();
+  clearTimeout(darkTimer);
+  restEl.classList.remove("show", "dark");
+  audio(); if (AC) tone(660, AC.currentTime, { type: "sine", peak: .1, decay: .15 });
+  // Came from a reload: the Start screen (cream background) is already there under the moon.
+  if (startEl.isConnected && !startEl.classList.contains("hide")) { night.classList.remove("on"); return; }
+  // After a game: the usual end screen, on the night sky it is made for (its "…", EN · ES and
+  // credit are light; on the cream background they'd be invisible).
+  showAgain();
+}
 function initRest() {
-  const moon = restEl.querySelector(".unlock-star");   // the hidden grown-up star (not the moon)
-  let timer = null;
-  const cancel = () => { clearTimeout(timer); timer = null; moon.classList.remove("holding"); };
-  moon.addEventListener("pointerdown", e => {
+  let step = 0, began = 0;
+  restEl.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
-    moon.classList.add("holding");
-    timer = setTimeout(() => {
-      timer = null; moon.classList.remove("holding");
-      resetGames();
-      clearTimeout(darkTimer);
-      restEl.classList.remove("show", "dark");
-      audio(); if (AC) tone(660, AC.currentTime, { type: "sine", peak: .1, decay: .15 });
-      // Came from a reload: the Start screen (cream background) is already there under the moon.
-      if (startEl.isConnected && !startEl.classList.contains("hide")) { night.classList.remove("on"); return; }
-      // After a game: the usual end screen, on the night sky it is made for (its "…", EN · ES and
-      // credit are light; on the cream background they'd be invisible).
-      showAgain();
-    }, 4000);
+    const corner = cornerOf(e.clientX, e.clientY), now = Date.now();
+    if (step && now - began > UNLOCK_MS) step = 0;
+    if (corner === UNLOCK_ORDER[step]) { if (!step) began = now; step++; }
+    else if (corner === UNLOCK_ORDER[0]) { step = 1; began = now; }   // a fresh start
+    else step = 0;
+    if (step === UNLOCK_ORDER.length) { step = 0; unlockRest(); }
   });
-  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) moon.addEventListener(ev, cancel);
-  moon.addEventListener("contextmenu", e => e.preventDefault());
+  restEl.addEventListener("contextmenu", e => e.preventDefault());
   // Rest already due when the page opens (e.g. after a reload): show the moon over the Start screen.
   if (restDue()) { night.classList.add("on"); restEl.classList.add("show"); goDarkLater(); }
   const black = document.createElement("div"); black.className = "blackout"; restEl.appendChild(black);

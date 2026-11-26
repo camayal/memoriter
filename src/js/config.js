@@ -72,7 +72,8 @@ const CFG = {
   // adapt=1 (grow with my child): the number of cards follows how well the child remembers, from 4 up
   // to maxcards= (default 16), starting at cards=. See stats.js. Off by default.
   adapt: ["1", "yes", "on", "true"].includes((Q.get("adapt") || "").trim().toLowerCase()),
-  // Letters: say the name ("bee"), the sound ("buh", phonics=1) or both ("B … buh", phonics=both).
+  // Letters: say the name ("bee"), the sound (phonics=1) or both (phonics=both). Sounds are recorded
+  // clips, English only; Spanish always says the name.
   phonics: (Q.get("phonics") || "0").toLowerCase(),
   fullscreen: Q.get("fullscreen") !== "0",
   // Picture emoji: OpenMoji drawings (same on every device, default) or the device's own emoji.

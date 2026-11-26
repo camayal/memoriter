@@ -54,7 +54,7 @@ const THEMES = {
     // case=pair: the capital on one card, the small letter on the other (A ↔ a). Letters that look
     // alike in both cases (c, o, s …) stay in: the child learns they are one letter.
     return (chars.length <= n ? chars : pick(chars, n)).map(ch => ({
-      kind: "text", show: CFG.upper || CFG.casePair ? ch.toUpperCase() : ch, say: letterSpeech(ch), letter: ch.toLowerCase(),
+      kind: "text", show: CFG.upper || CFG.casePair ? ch.toUpperCase() : ch, say: W.letter(ch), letter: ch.toLowerCase(),
       alt: CFG.casePair ? { kind: "text", show: ch.toLowerCase() } : undefined,
     }));
   },

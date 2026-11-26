@@ -36,7 +36,7 @@ const fromToRows = (from, to) => optRow("From", `<input type="number" name="from
 const countRow = cur => optRow("Match to", selectHTML("count", [["0", "The same number (3 ↔ 3)", !cur], ["dots", "Dots (3 ↔ ●●●)", cur === "dots"], ["fingers", "Fingers (3 ↔ three fingers)", cur === "fingers"]]), "Dots and fingers use 1 to 10.");
 const lettersRow = v => optRow("Which letters", `<input type="text" name="letters" value="${escapeHTML(v)}" placeholder="abc">`, "abc · a-d · aeiou · vowels");
 const caseRow = cur => optRow("Case", selectHTML("case", [["upper", "Capitals (A B C)", cur !== "lower" && cur !== "pair"], ["lower", "Small (a b c)", cur === "lower"], ["pair", "Capital ↔ small (A ↔ a)", cur === "pair"]]));
-const phonicsRow = ph => optRow("Say", selectHTML("phonics", [["0", "The name (bee)", ph === "0"], ["1", "The sound (buh)", ph === "1" || ph === "sound"], ["both", "Both (bee … buh)", ph === "both"]]));
+const phonicsRow = ph => optRow("Say", selectHTML("phonics", [["0", "The name (bee)", ph === "0"], ["1", "The sound (buh)", ph === "1" || ph === "sound"], ["both", "Both (bee … buh)", ph === "both"]]), "English only, recorded sounds. Spanish says the name.");
 const normCase = v => { v = String(v || "").toLowerCase(); return ["pair", "both", "mixed", "match"].includes(v) ? "pair" : v === "lower" ? "lower" : "upper"; };
 const CARD_LABEL = n => `${n} (${n / 2} pairs)`;
 const MAX_CARDS = [8, 10, 12, 16, 20];
@@ -57,7 +57,7 @@ const paceGroup = (fast, still, full, rest) => `<fieldset><legend>Pace and scree
     ${optRow("Fast pace", toggle("pace", fast), "Off: taps wait while two cards are open.")}
     ${optRow("No movement", toggle("still", still), "No turning, fades or fireworks. Quieter sounds.")}
     ${optRow("Full screen", toggle("fullscreen", full), "When the game starts.")}
-    ${optRow("Rest after", `<input type="number" name="rest" min="0" max="50" value="${escapeHTML(String(rest))}"> games`, "A sleepy moon asks for a break. To unlock, hold the star at the top right 4 s. 0 = never.")}
+    ${optRow("Rest after", `<input type="number" name="rest" min="0" max="50" value="${escapeHTML(String(rest))}"> games`, "A sleepy moon asks for a break. To unlock, tap the corners: top-left, top-right, bottom-right, bottom-left. 0 = never.")}
   </fieldset>`;
 
 function setupForm() {

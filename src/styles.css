@@ -168,7 +168,7 @@ html,body{margin:0;height:100%;background:var(--page-bg);overflow:hidden;
 .tile.armed{scale:.97;outline:4px solid rgba(61,170,92,.55);outline-offset:4px}
 
 /* Rest screen: a sleepy moon on a quiet night sky. Slow, soft motion only. */
-#rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center}
+#rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #rest.show{display:flex;animation:fadeIn 1.5s forwards;opacity:0}
 #rest .sky{position:absolute;inset:0;width:100%;height:100%}
 #rest .tw{animation:twinkle 4s ease-in-out infinite;opacity:.3}
@@ -181,21 +181,13 @@ html,body{margin:0;height:100%;background:var(--page-bg);overflow:hidden;
 #rest .z{opacity:0;animation:zz 4.5s ease-in-out infinite}
 #rest .z2{animation-delay:1.5s}#rest .z3{animation-delay:3s}
 @keyframes zz{0%{opacity:0;transform:translate(0,8px)}30%{opacity:.85}100%{opacity:0;transform:translate(10px,-14px)}}
-/* Hidden grown-up unlock: one star like the others, near (not at) the top-right corner. The touch
-   area is a bit bigger than the dot; holding it 4 s brightens the star, then unlocks. */
-#rest .unlock-star{position:absolute;top:13%;right:13%;width:44px;height:44px;translate:50% -50%;
-  display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2}
-#rest .unlock-star span{width:4px;height:4px;border-radius:50%;background:#fff;opacity:.35;
-  animation:twinkle 4s ease-in-out infinite;animation-delay:.7s}
-#rest .unlock-star.holding span{animation:none;opacity:1;scale:2.2;box-shadow:0 0 8px #fff;
-  transition:opacity 4s linear,scale 4s linear,box-shadow 4s linear}
 #rest::after{content:"By: C. A. Maya-Lastra - 2026";position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));translate:-50% 0;
   font:500 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.25);pointer-events:none;user-select:none}
 @media (prefers-reduced-motion:reduce){#rest .moon,#rest .z,#rest .tw{animation:none}#rest .z{opacity:.7}}
-/* dark= seconds later: a slow fade to black over everything (taps still reach the hidden star), motion stops */
+/* dark= seconds later: a slow fade to black over everything (the corner taps still unlock), motion stops */
 #rest .blackout{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity 5s ease}
 #rest.dark .blackout{opacity:1}
-#rest.dark .moon,#rest.dark .z,#rest.dark .tw,#rest.dark .unlock-star span{animation-play-state:paused}
+#rest.dark .moon,#rest.dark .z,#rest.dark .tw{animation-play-state:paused}
 
 /* EN · ES switch: tiny and faint, bottom-right of the start and end screens. */
 .langsw{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));
@@ -233,7 +225,7 @@ img.emoji,.front img.emoji{width:1.2em;height:1.2em;object-fit:contain;vertical-
 /* animation=0 (no movement): nothing moves, scales or fades. Cards change face at once (no turn),
    matched cards simply disappear, screens appear and go at once (start, end, night sky, rest screen
    and its blackout), tiles don't sink, the moon and its stars stay still. Only the grown-up holds
-   (hidden star, "…") still brighten slowly, as their only sign that the hold is working. */
+   ("…") still brighten slowly, as their only sign that the hold is working. */
 .still{--flip:1ms}
 .still .card.gone{animation:none;opacity:0}
 .still #start,.still #night,.still #end,.still #rest .blackout{transition:none}
@@ -241,7 +233,7 @@ img.emoji,.front img.emoji{width:1.2em;height:1.2em;object-fit:contain;vertical-
 .still #start .tile:active,.still #end .tile:active{translate:none}
 .still .tile.holding{scale:none;transition:none}
 .still .tile.armed{scale:none}
-.still #rest .moon,.still #rest .z,.still #rest .tw,.still #rest .unlock-star span{animation:none}
+.still #rest .moon,.still #rest .z,.still #rest .tw{animation:none}
 .still #rest .z{opacity:.7}
 .still #rest .tw{opacity:.6}
 

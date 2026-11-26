@@ -17,9 +17,9 @@ It is also made to be calm. There is no score and no timer, and the colors are s
 
 ![Settings: one setting per line, with a short hint under its name](screenshots/settings.png)
 
-- **Break time:** the break screen has nothing for the child to tap. To end the break, hold the small star near the top-right corner for 4 seconds.
+- **Break time:** the break screen has nothing for the child to tap. To end the break, tap the four corners in order within 5 seconds: top-left, top-right, bottom-right, bottom-left.
 
-![Break screen: hold the small star to unlock](screenshots/break.png)
+![Break screen: tap the four corners to unlock](screenshots/break.png)
 
 ---
 

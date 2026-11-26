@@ -106,7 +106,8 @@ function initSpeech() {
 }
 
 /* What a tapped card says. English letter cards with phonics=1 / both play the recorded sound
-   (assets/sounds/) instead of the voice's spelled-out guess; everything else is spoken as before. */
+   (assets/sounds/); everything else is spoken. Spanish has no phonics: letters say their name.
+   If a clip can't play, the voice says the letter's name instead. */
 let cardToken = 0;
 const playsPhoneme = c => !!c.letter && LANG === "en" && CFG.tts && ["1", "sound", "both"].includes(CFG.phonics);
 function sayCard(c) {
@@ -114,7 +115,7 @@ function sayCard(c) {
   stopPhoneme();
   const sound = CFG.phonics === "1" || CFG.phonics === "sound";
   if (!playsPhoneme(c)) return say(c.say);
-  const ch = c.letter, fallback = () => { if (token === cardToken) say(letterSpeech(ch)); };
+  const ch = c.letter, fallback = () => { if (token === cardToken) say(W.letter(ch)); };
   if (sound) { if (synth && (synth.speaking || synth.pending)) synth.cancel(); return playPhoneme(ch, fallback); }
   // both: the name first, then the sound once the voice has finished (or after a moment if it never starts).
   let done = false;

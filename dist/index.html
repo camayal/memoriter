@@ -176,7 +176,7 @@ html,body{margin:0;height:100%;background:var(--page-bg);overflow:hidden;
 .tile.armed{scale:.97;outline:4px solid rgba(61,170,92,.55);outline-offset:4px}
 
 /* Rest screen: a sleepy moon on a quiet night sky. Slow, soft motion only. */
-#rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center}
+#rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #rest.show{display:flex;animation:fadeIn 1.5s forwards;opacity:0}
 #rest .sky{position:absolute;inset:0;width:100%;height:100%}
 #rest .tw{animation:twinkle 4s ease-in-out infinite;opacity:.3}
@@ -189,21 +189,13 @@ html,body{margin:0;height:100%;background:var(--page-bg);overflow:hidden;
 #rest .z{opacity:0;animation:zz 4.5s ease-in-out infinite}
 #rest .z2{animation-delay:1.5s}#rest .z3{animation-delay:3s}
 @keyframes zz{0%{opacity:0;transform:translate(0,8px)}30%{opacity:.85}100%{opacity:0;transform:translate(10px,-14px)}}
-/* Hidden grown-up unlock: one star like the others, near (not at) the top-right corner. The touch
-   area is a bit bigger than the dot; holding it 4 s brightens the star, then unlocks. */
-#rest .unlock-star{position:absolute;top:13%;right:13%;width:44px;height:44px;translate:50% -50%;
-  display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2}
-#rest .unlock-star span{width:4px;height:4px;border-radius:50%;background:#fff;opacity:.35;
-  animation:twinkle 4s ease-in-out infinite;animation-delay:.7s}
-#rest .unlock-star.holding span{animation:none;opacity:1;scale:2.2;box-shadow:0 0 8px #fff;
-  transition:opacity 4s linear,scale 4s linear,box-shadow 4s linear}
 #rest::after{content:"By: C. A. Maya-Lastra - 2026";position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));translate:-50% 0;
   font:500 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.06em;color:rgba(255,255,255,.25);pointer-events:none;user-select:none}
 @media (prefers-reduced-motion:reduce){#rest .moon,#rest .z,#rest .tw{animation:none}#rest .z{opacity:.7}}
-/* dark= seconds later: a slow fade to black over everything (taps still reach the hidden star), motion stops */
+/* dark= seconds later: a slow fade to black over everything (the corner taps still unlock), motion stops */
 #rest .blackout{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity 5s ease}
 #rest.dark .blackout{opacity:1}
-#rest.dark .moon,#rest.dark .z,#rest.dark .tw,#rest.dark .unlock-star span{animation-play-state:paused}
+#rest.dark .moon,#rest.dark .z,#rest.dark .tw{animation-play-state:paused}
 
 /* EN · ES switch: tiny and faint, bottom-right of the start and end screens. */
 .langsw{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));
@@ -241,7 +233,7 @@ img.emoji,.front img.emoji{width:1.2em;height:1.2em;object-fit:contain;vertical-
 /* animation=0 (no movement): nothing moves, scales or fades. Cards change face at once (no turn),
    matched cards simply disappear, screens appear and go at once (start, end, night sky, rest screen
    and its blackout), tiles don't sink, the moon and its stars stay still. Only the grown-up holds
-   (hidden star, "…") still brighten slowly, as their only sign that the hold is working. */
+   ("…") still brighten slowly, as their only sign that the hold is working. */
 .still{--flip:1ms}
 .still .card.gone{animation:none;opacity:0}
 .still #start,.still #night,.still #end,.still #rest .blackout{transition:none}
@@ -249,7 +241,7 @@ img.emoji,.front img.emoji{width:1.2em;height:1.2em;object-fit:contain;vertical-
 .still #start .tile:active,.still #end .tile:active{translate:none}
 .still .tile.holding{scale:none;transition:none}
 .still .tile.armed{scale:none}
-.still #rest .moon,.still #rest .z,.still #rest .tw,.still #rest .unlock-star span{animation:none}
+.still #rest .moon,.still #rest .z,.still #rest .tw{animation:none}
 .still #rest .z{opacity:.7}
 .still #rest .tw{opacity:.6}
 
@@ -303,7 +295,6 @@ img.emoji,.front img.emoji{width:1.2em;height:1.2em;object-fit:contain;vertical-
       <circle class="tw t2" cx="310" cy="240" r="1.8"/><circle class="tw" cx="200" cy="30" r="1.4"/><circle class="tw t3" cx="20" cy="160" r="1.5"/>
       <circle class="tw t3" cx="380" cy="170" r="1.6"/><circle class="tw t2" cx="150" cy="275" r="1.3"/></g>
   </svg>
-  <div class="unlock-star" aria-hidden="true"><span></span></div>
   <div class="moon-hold">
     <svg viewBox="0 0 300 300" aria-hidden="true">
       <defs><mask id="crescent"><rect width="300" height="300" fill="#fff"/><circle cx="200" cy="105" r="90" fill="#000"/></mask></defs>
@@ -399,7 +390,8 @@ const CFG = {
   // adapt=1 (grow with my child): the number of cards follows how well the child remembers, from 4 up
   // to maxcards= (default 16), starting at cards=. See stats.js. Off by default.
   adapt: ["1", "yes", "on", "true"].includes((Q.get("adapt") || "").trim().toLowerCase()),
-  // Letters: say the name ("bee"), the sound ("buh", phonics=1) or both ("B … buh", phonics=both).
+  // Letters: say the name ("bee"), the sound (phonics=1) or both (phonics=both). Sounds are recorded
+  // clips, English only; Spanish always says the name.
   phonics: (Q.get("phonics") || "0").toLowerCase(),
   fullscreen: Q.get("fullscreen") !== "0",
   // Picture emoji: OpenMoji drawings (same on every device, default) or the device's own emoji.
@@ -455,7 +447,6 @@ const TEXT = {
     themes: { numbers: "Let's find pairs of numbers!", letters: "Let's find pairs of letters!", shapes: "Let's find pairs of shapes!", colors: "Let's find pairs of colors!" },
     // English voices read a single capital letter as its name, so letters are spoken as "A", "B" …
     letter: ch => ch.toUpperCase(),
-    phonics: ch => PHONICS_EN[ch],
     number: n => numberEN(n),
   },
   es: {
@@ -482,29 +473,13 @@ const TEXT = {
     colors: { red: "rojo", blue: "azul", yellow: "amarillo", green: "verde", orange: "naranja", purple: "morado", pink: "rosado", brown: "café", black: "negro" },
     themes: { numbers: "¡Vamos a buscar parejas de números!", letters: "¡Vamos a buscar parejas de letras!", shapes: "¡Vamos a buscar parejas de figuras!", colors: "¡Vamos a buscar parejas de colores!" },
     letter: ch => LETTERS_ES[ch.toLowerCase()] || ch,
-    phonics: ch => PHONICS_ES[ch],
     number: n => numberES(n),
   },
 };
 let W = TEXT[LANG];                                 // current language's words (changes with the EN · ES switch)
 
-/* Letter SOUNDS (phonics). Browsers can't be told "say the sound /b/", so each sound is spelled the
-   way a voice will read it. Sounds you can hold (m, s, f …) are stretched ("mmm"); short ones get a
-   tiny vowel ("buh"). Voices differ, so test them and adjust here if one sounds wrong.
-   A single card can also be changed from the URL: items=B|buh shows B and says "buh". */
-const PHONICS_EN = { a: "ah", b: "buh", c: "kuh", d: "duh", e: "eh", f: "fff", g: "guh", h: "huh", i: "ih", j: "juh", k: "kuh", l: "lll", m: "mmm", n: "nnn", o: "aw", p: "puh", q: "kwuh", r: "rrr", s: "sss", t: "tuh", u: "uh", v: "vvv", w: "wuh", x: "ks", y: "yuh", z: "zzz" };
-const PHONICS_ES = { a: "a", b: "b", c: "k", d: "d", e: "e", f: "fff", g: "g", h: "", i: "i", j: "jjj", k: "k", l: "lll", m: "mmm", n: "nnn", "ñ": "ñ", o: "o", p: "p", q: "k", r: "rrr", s: "sss", t: "t", u: "u", v: "b", w: "u", x: "ks", y: "i", z: "sss" };
-// Spanish voices read a lone consonant oddly, so stops get a short "u"/"e" like teachers say them.
-Object.assign(PHONICS_ES, { b: "bu", c: "ku", d: "du", g: "gu", k: "ku", p: "pu", q: "ku", t: "tu", v: "bu", "ñ": "ñe", h: "(muda)" });
-
-/* What a letter card says, following phonics=: 0 = name, 1 = sound, both = name then sound.
-   (Spanish h is silent: in sound mode it says "muda", silent.) */
-function letterSpeech(ch) {
-  const name = W.letter(ch), sound = W.phonics(ch.toLowerCase()) ?? name;
-  if (CFG.phonics === "1" || CFG.phonics === "sound") return sound === "(muda)" ? "muda" : sound;
-  if (CFG.phonics === "both") return sound === "(muda)" ? `${name}, muda` : `${name}, ${sound}`;
-  return name;
-}
+/* Letter cards always speak the letter's name. Letter SOUNDS (phonics=1 / both) are English only and
+   come from recorded clips (assets/sounds/, see playPhoneme in audio.js), never from the voice. */
 
 const LETTERS_ES = { a: "a", b: "be", c: "ce", d: "de", e: "e", f: "efe", g: "ge", h: "hache", i: "i", j: "jota", k: "ka", l: "ele", m: "eme", n: "ene", "ñ": "eñe", o: "o", p: "pe", q: "cu", r: "erre", s: "ese", t: "te", u: "u", v: "uve", w: "doble u", x: "equis", y: "ye", z: "zeta" };
 
@@ -543,7 +518,7 @@ function numberEN(n) {
 function spoken(text) {
   const t = String(text).trim();
   if (/^-?\d+$/.test(t)) return W.number(parseInt(t, 10));
-  if ([...t].length === 1 && /\p{L}/u.test(t)) return letterSpeech(t);
+  if ([...t].length === 1 && /\p{L}/u.test(t)) return W.letter(t);
   return t;
 }
 
@@ -759,7 +734,7 @@ const THEMES = {
     // case=pair: the capital on one card, the small letter on the other (A ↔ a). Letters that look
     // alike in both cases (c, o, s …) stay in: the child learns they are one letter.
     return (chars.length <= n ? chars : pick(chars, n)).map(ch => ({
-      kind: "text", show: CFG.upper || CFG.casePair ? ch.toUpperCase() : ch, say: letterSpeech(ch), letter: ch.toLowerCase(),
+      kind: "text", show: CFG.upper || CFG.casePair ? ch.toUpperCase() : ch, say: W.letter(ch), letter: ch.toLowerCase(),
       alt: CFG.casePair ? { kind: "text", show: ch.toLowerCase() } : undefined,
     }));
   },
@@ -1079,7 +1054,8 @@ function initSpeech() {
 }
 
 /* What a tapped card says. English letter cards with phonics=1 / both play the recorded sound
-   (assets/sounds/) instead of the voice's spelled-out guess; everything else is spoken as before. */
+   (assets/sounds/); everything else is spoken. Spanish has no phonics: letters say their name.
+   If a clip can't play, the voice says the letter's name instead. */
 let cardToken = 0;
 const playsPhoneme = c => !!c.letter && LANG === "en" && CFG.tts && ["1", "sound", "both"].includes(CFG.phonics);
 function sayCard(c) {
@@ -1087,7 +1063,7 @@ function sayCard(c) {
   stopPhoneme();
   const sound = CFG.phonics === "1" || CFG.phonics === "sound";
   if (!playsPhoneme(c)) return say(c.say);
-  const ch = c.letter, fallback = () => { if (token === cardToken) say(letterSpeech(ch)); };
+  const ch = c.letter, fallback = () => { if (token === cardToken) say(W.letter(ch)); };
   if (sound) { if (synth && (synth.speaking || synth.pending)) synth.cancel(); return playPhoneme(ch, fallback); }
   // both: the name first, then the sound once the voice has finished (or after a moment if it never starts).
   let done = false;
@@ -1624,7 +1600,7 @@ count    dots | fingers = match each number to that many dots (3 ↔ ●●●) 
          (default 0: both cards show the number)
 letters  abc (whole alphabet) | a-d (range) | aeiou (exact list) | vowels
 case     upper | lower | pair (capital ↔ small letter, A ↔ a)    (default: upper)
-phonics  letters say their name (0, default) | their sound, e.g. "buh" (1) | both, "bee … buh" (both)
+phonics  English letters say their name (0, default) | their recorded sound (1) | both (both). Spanish: always the name
 shapes   comma list: circle,oval,square,rectangle,triangle,diamond,
          pentagon,hexagon,heptagon,octagon,star,heart,semicircle (default: random pick)
 emoji    openmoji (default: OpenMoji drawings, same on every device; CC BY-SA 4.0, openmoji.org) | native (the device's own emoji)
@@ -1663,8 +1639,8 @@ fullscreen 0 = don't go full screen when a game tile is tapped (default: full sc
 seed     number = same shuffle every time
 start    0 = skip the Start screen (first card may be silent: browsers need a tap to unlock sound)
 win      phrase spoken at the end (default "Good job!" / "¡Muy bien!")
-rest     games before the sleepy-moon rest screen (default 6; 0 = never). A grown-up holds the small star at the top right ~4 s to unlock.
-dark     seconds on the rest screen before it fades to black (default 60; 0 = never). The star still unlocks it.
+rest     games before the sleepy-moon rest screen (default 6; 0 = never). A grown-up taps the corners top-left, top-right, bottom-right, bottom-left within 5 s to unlock.
+dark     seconds on the rest screen before it fades to black (default 60; 0 = never). The corner taps still unlock it.
 grow     slower fireworks after each finished game (same rockets, further apart; game 5 ~15 s): games it keeps slowing (default 10); 0 = always short
 (grown-ups: hold a game tile ~1 s to lock that game; only it is offered at the end, and the lock survives a reload)
 again    ms after the end before the game tiles show (default: once the last firework has completely faded)
@@ -1865,8 +1841,8 @@ function fitTiles() {
    the game always begins with a tap on a tile. */
 /* ---------- Rest screen ----------
    After CFG.rest finished games (default 6) a sleepy moon replaces the game tiles: "Time for a
-   break". Nothing to tap for the child; a grown-up holds one small star near the top-right corner
-   ~4 s to unlock (fresh count). It looks like the other stars and brightens slowly while held.
+   break". Nothing to tap for the child; a grown-up taps the four corners in order (top-left,
+   top-right, bottom-right, bottom-left) within 5 s to unlock (fresh count).
    It also comes back after a reload, so reloading doesn't skip the rest. rest=0 turns it off. */
 const restEl = document.getElementById("rest");
 function showRest() {
@@ -1880,35 +1856,44 @@ function showRest() {
 /* After CFG.dark seconds (dark=, default 60) the rest screen fades to black and its gentle motion
    stops: nothing left to look at, and black pixels are off on OLED screens. A web page can't switch
    the screen off, but it never keeps it awake either, so the device's own screen timeout does that.
-   The hidden star still works under the black (same spot, top right, hold ~4 s). */
+   The corner taps still work under the black. */
 let darkTimer = null;
 function goDarkLater() {
   clearTimeout(darkTimer); restEl.classList.remove("dark");
   if (CFG.dark > 0) darkTimer = setTimeout(() => restEl.classList.add("dark"), CFG.dark * 1000);
 }
 function hideEndTilesOnly() { endEl.classList.remove("show"); }
+/* Unlock: tap the four corners in order, top-left, top-right, bottom-right, bottom-left, within 5 s.
+   A wrong tap starts over. Nothing on screen shows it and nothing answers a tap until it is done,
+   so a child poking around finds nothing (a long hold anywhere does nothing either). */
+const UNLOCK_ORDER = ["tl", "tr", "br", "bl"], UNLOCK_MS = 5000;
+function cornerOf(x, y) {
+  const w = innerWidth, h = innerHeight, zone = Math.max(70, Math.min(w, h) * .2);
+  return (y < zone ? "t" : y > h - zone ? "b" : "") + (x < zone ? "l" : x > w - zone ? "r" : "");
+}
+function unlockRest() {
+  resetGames();
+  clearTimeout(darkTimer);
+  restEl.classList.remove("show", "dark");
+  audio(); if (AC) tone(660, AC.currentTime, { type: "sine", peak: .1, decay: .15 });
+  // Came from a reload: the Start screen (cream background) is already there under the moon.
+  if (startEl.isConnected && !startEl.classList.contains("hide")) { night.classList.remove("on"); return; }
+  // After a game: the usual end screen, on the night sky it is made for (its "…", EN · ES and
+  // credit are light; on the cream background they'd be invisible).
+  showAgain();
+}
 function initRest() {
-  const moon = restEl.querySelector(".unlock-star");   // the hidden grown-up star (not the moon)
-  let timer = null;
-  const cancel = () => { clearTimeout(timer); timer = null; moon.classList.remove("holding"); };
-  moon.addEventListener("pointerdown", e => {
+  let step = 0, began = 0;
+  restEl.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
-    moon.classList.add("holding");
-    timer = setTimeout(() => {
-      timer = null; moon.classList.remove("holding");
-      resetGames();
-      clearTimeout(darkTimer);
-      restEl.classList.remove("show", "dark");
-      audio(); if (AC) tone(660, AC.currentTime, { type: "sine", peak: .1, decay: .15 });
-      // Came from a reload: the Start screen (cream background) is already there under the moon.
-      if (startEl.isConnected && !startEl.classList.contains("hide")) { night.classList.remove("on"); return; }
-      // After a game: the usual end screen, on the night sky it is made for (its "…", EN · ES and
-      // credit are light; on the cream background they'd be invisible).
-      showAgain();
-    }, 4000);
+    const corner = cornerOf(e.clientX, e.clientY), now = Date.now();
+    if (step && now - began > UNLOCK_MS) step = 0;
+    if (corner === UNLOCK_ORDER[step]) { if (!step) began = now; step++; }
+    else if (corner === UNLOCK_ORDER[0]) { step = 1; began = now; }   // a fresh start
+    else step = 0;
+    if (step === UNLOCK_ORDER.length) { step = 0; unlockRest(); }
   });
-  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) moon.addEventListener(ev, cancel);
-  moon.addEventListener("contextmenu", e => e.preventDefault());
+  restEl.addEventListener("contextmenu", e => e.preventDefault());
   // Rest already due when the page opens (e.g. after a reload): show the moon over the Start screen.
   if (restDue()) { night.classList.add("on"); restEl.classList.add("show"); goDarkLater(); }
   const black = document.createElement("div"); black.className = "blackout"; restEl.appendChild(black);
@@ -2085,7 +2070,7 @@ const fromToRows = (from, to) => optRow("From", `<input type="number" name="from
 const countRow = cur => optRow("Match to", selectHTML("count", [["0", "The same number (3 ↔ 3)", !cur], ["dots", "Dots (3 ↔ ●●●)", cur === "dots"], ["fingers", "Fingers (3 ↔ three fingers)", cur === "fingers"]]), "Dots and fingers use 1 to 10.");
 const lettersRow = v => optRow("Which letters", `<input type="text" name="letters" value="${escapeHTML(v)}" placeholder="abc">`, "abc · a-d · aeiou · vowels");
 const caseRow = cur => optRow("Case", selectHTML("case", [["upper", "Capitals (A B C)", cur !== "lower" && cur !== "pair"], ["lower", "Small (a b c)", cur === "lower"], ["pair", "Capital ↔ small (A ↔ a)", cur === "pair"]]));
-const phonicsRow = ph => optRow("Say", selectHTML("phonics", [["0", "The name (bee)", ph === "0"], ["1", "The sound (buh)", ph === "1" || ph === "sound"], ["both", "Both (bee … buh)", ph === "both"]]));
+const phonicsRow = ph => optRow("Say", selectHTML("phonics", [["0", "The name (bee)", ph === "0"], ["1", "The sound (buh)", ph === "1" || ph === "sound"], ["both", "Both (bee … buh)", ph === "both"]]), "English only, recorded sounds. Spanish says the name.");
 const normCase = v => { v = String(v || "").toLowerCase(); return ["pair", "both", "mixed", "match"].includes(v) ? "pair" : v === "lower" ? "lower" : "upper"; };
 const CARD_LABEL = n => `${n} (${n / 2} pairs)`;
 const MAX_CARDS = [8, 10, 12, 16, 20];
@@ -2106,7 +2091,7 @@ const paceGroup = (fast, still, full, rest) => `<fieldset><legend>Pace and scree
     ${optRow("Fast pace", toggle("pace", fast), "Off: taps wait while two cards are open.")}
     ${optRow("No movement", toggle("still", still), "No turning, fades or fireworks. Quieter sounds.")}
     ${optRow("Full screen", toggle("fullscreen", full), "When the game starts.")}
-    ${optRow("Rest after", `<input type="number" name="rest" min="0" max="50" value="${escapeHTML(String(rest))}"> games`, "A sleepy moon asks for a break. To unlock, hold the star at the top right 4 s. 0 = never.")}
+    ${optRow("Rest after", `<input type="number" name="rest" min="0" max="50" value="${escapeHTML(String(rest))}"> games`, "A sleepy moon asks for a break. To unlock, tap the corners: top-left, top-right, bottom-right, bottom-left. 0 = never.")}
   </fieldset>`;
 
 function setupForm() {
